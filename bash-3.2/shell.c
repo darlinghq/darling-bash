@@ -45,6 +45,7 @@
 
 #if defined(__APPLE__)
 #include <get_compat.h>
+#include <TargetConditionals.h>
 #include <stdint.h>
 #include <System/sys/codesign.h>
 #endif /* __APPLE__ */
@@ -191,7 +192,12 @@ static int su_shell;
 static int sourced_env;
 
 /* Is this shell running setuid? */
+#ifdef __APPLE__
+/* Used in exit as well, for interactive login shells and .bash_logout. */
+int running_setuid;
+#else
 static int running_setuid;
+#endif
 
 /* Values for the long-winded argument names. */
 static int debugging;			/* Do debugging things. */
@@ -326,6 +332,9 @@ static int
 is_rootless_restricted_environment(void)
 {
 	uint32_t flags;
+
+	if (getenv("APPLE_PKGKIT_ESCALATING_ROOT"))
+		return 1;
 	if (csops(0, CS_OPS_STATUS, &flags, sizeof(flags)))
 		return -1;
 	return (flags & CS_INSTALLER) ? 1 : 0;
@@ -1074,7 +1083,16 @@ run_startup_files ()
 	 initialization files. */
       if (no_profile == 0)
 	{
-	  maybe_execute_file (SYS_PROFILE, 1);
+#if defined(__APPLE__) && TARGET_OS_OSX
+    if (0 == access(MANAGED_SYS_PROFILE, F_OK)) {
+         maybe_execute_file(MANAGED_SYS_PROFILE, 1);
+    } else {
+         maybe_execute_file(SYS_PROFILE, 1);
+    }
+#else
+         maybe_execute_file(SYS_PROFILE, 1);
+#endif // __APPLE__ && TARGET_OS_OSX
+
 
 	  if (act_like_sh)	/* sh */
 	    maybe_execute_file ("~/.profile", 1);
@@ -1114,7 +1132,15 @@ run_startup_files ()
 	     initialization files. */
 	  if (no_profile == 0)
 	    {
+#if defined(__APPLE__) && TARGET_OS_OSX
+    if (0 == access(MANAGED_SYS_PROFILE, F_OK)) {
+	      maybe_execute_file(MANAGED_SYS_PROFILE, 1);
+    } else {
 	      maybe_execute_file (SYS_PROFILE, 1);
+    }
+#else
+	      maybe_execute_file (SYS_PROFILE, 1);
+#endif // __APPLE__ && TARGET_OS_OSX
 
 	      if (act_like_sh)	/* sh */
 		maybe_execute_file ("~/.profile", 1);
