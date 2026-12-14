@@ -2,7 +2,7 @@
 
 ## Upstream URL
 
-https://github.com/apple-oss-distributions/bash/tree/bash-123.40.1
+https://github.com/apple-oss-distributions/bash/tree/bash-144
 
 ## Updating Source
 
